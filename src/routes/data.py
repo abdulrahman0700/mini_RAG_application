@@ -5,10 +5,13 @@ import os
 
 data_router = APIRouter(
     prefix="/api/v1/data",
-    tags=['/api/v1' ,'data']
+    tags=['api_v1' ,'data']
 )
 
 @data_router.post("/upload/{project_id}")
-async def Uploading(project_id:str , file : UploadFile , 
+async def upload_data(project_id:str , file : UploadFile , 
                     app_sittings : Sittings = Depends(get_sittings)):
-    pass
+    
+    is_valid = DataValidator().validate_upload_file(file=file)
+
+    return is_valid
