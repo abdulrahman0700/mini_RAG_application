@@ -8,7 +8,7 @@ class DataValidator(baseController):
         super().__init__()
         self.size_scale = 1048576
 
-    def validate_upload_file(self,file :UploadFile):
+    def validate_upload_file(self,file : UploadFile):
 
         if file.content_type not in self.app_sittings.FILE_ALLOWED_TYPES:
             return False
