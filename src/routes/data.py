@@ -1,4 +1,5 @@
-from  fastapi import FastAPI , APIRouter , Depends , UploadFile
+from  fastapi import FastAPI , APIRouter , Depends , UploadFile , status
+from fastapi.responses import JSONResponse
 from helper.config import get_sittings , Sittings
 from controllers import DataValidator
 import os
@@ -14,6 +15,18 @@ async def upload_data(project_id:str , file : UploadFile ,
     
     is_valid , file_uploaded_state = DataValidator().validate_upload_file(file=file)
 
-    return {
-        file_uploaded_state 
-    }
+    if not is_valid :
+        return JSONResponse(
+            status.HTTP_400_BAD_REQUEST,
+            content={
+                "signal": file_uploaded_state
+            }
+        )
+    elif is_valid :
+        return JSONResponse(
+            status.HTTP_200_OK,
+            content={
+                "signal": file_uploaded_state
+            }
+        )
+        
