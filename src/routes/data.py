@@ -1,8 +1,11 @@
 from  fastapi import FastAPI , APIRouter , Depends , UploadFile , status
 from fastapi.responses import JSONResponse
 from helper.config import get_sittings , Sittings
-from controllers import DataValidator
+from controllers import DataValidator, ProjectController
+import aiofiles
 import os
+from models import  ResponseSignal
+
 
 data_router = APIRouter(
     prefix="/api/v1/data",
@@ -22,11 +25,19 @@ async def upload_data(project_id:str , file : UploadFile ,
                 "signal": file_uploaded_state
             }
         )
-    elif is_valid :
-        return JSONResponse(
-            status.HTTP_200_OK,
-            content={
-                "signal": file_uploaded_state
-            }
-        )
-        
+    
+    project_path_dir = ProjectController().get_project_path(project_id=project_id)
+    file_path = os.path.join(
+        project_path_dir,
+        file.filename
+    )
+
+    async with aiofiles.open(file_path,'wb') as f :
+        while chunks := await file.read(app_sittings.FILE_DEFAULT_CHUNK_SIZE):
+            await f.write(chunks)
+
+    return JSONResponse(
+                content={
+                    "signal": ResponseSignal.FILE_UPLOADED_SUCCESS.value
+                }
+            )
