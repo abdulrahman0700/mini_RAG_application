@@ -12,11 +12,14 @@ data_router = APIRouter(
     tags=['api_v1' ,'data']
 )
 
+
 @data_router.post("/upload/{project_id}")
 async def upload_data(project_id:str , file : UploadFile , 
                     app_sittings : Sittings = Depends(get_sittings)):
     
-    is_valid , file_uploaded_state = DataValidator().validate_upload_file(file=file)
+    data_validator = DataValidator()
+
+    is_valid , file_uploaded_state = data_validator.validate_upload_file(file=file)
 
     if not is_valid :
         return JSONResponse(
@@ -27,14 +30,23 @@ async def upload_data(project_id:str , file : UploadFile ,
         )
     
     project_path_dir = ProjectController().get_project_path(project_id=project_id)
-    file_path = os.path.join(
-        project_path_dir,
-        file.filename
+    file_path = data_validator.generate_unique_filename(
+        orign_file_name=file.filename,
+        project_id=project_id
     )
-
-    async with aiofiles.open(file_path,'wb') as f :
-        while chunks := await file.read(app_sittings.FILE_DEFAULT_CHUNK_SIZE):
-            await f.write(chunks)
+    
+    try:
+        async with aiofiles.open(file_path,'wb') as f :
+            while chunks := await file.read(app_sittings.FILE_DEFAULT_CHUNK_SIZE):
+                await f.write(chunks)
+    except Exception as e :
+        print(e)
+        return JSONResponse(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            content={
+                "signal":ResponseSignal.FILE_UPLOADED_FAILDED.value
+            }
+        )
 
     return JSONResponse(
                 content={
