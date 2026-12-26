@@ -1,4 +1,4 @@
-from  fastapi import FastAPI , APIRouter , Depends , UploadFile , status
+from  fastapi import FastAPI , APIRouter , Depends , UploadFile , status , Request
 from fastapi.responses import JSONResponse
 from helper.config import get_sittings , Sittings
 from controllers import DataValidator, ProjectController , ProcessController
@@ -7,6 +7,7 @@ import os
 from models import  ResponseSignal
 import logging
 from .schemes.data import ProcessRequest
+from models.ProjectModel import ProjectModel ,db_schema
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -17,8 +18,18 @@ data_router = APIRouter(
 
 
 @data_router.post("/upload/{project_id}")
-async def upload_data(project_id:str , file : UploadFile , 
+async def upload_data(request : Request, project_id:str , file : UploadFile , 
                     app_sittings : Sittings = Depends(get_sittings)):
+
+
+    Project_model = ProjectModel(
+        db_client=request.app.db_client
+    )
+
+    project = await Project_model.get_project_or_create_project(
+        project_id=project_id
+    )
+
     
     data_validator = DataValidator()
 
@@ -55,7 +66,8 @@ async def upload_data(project_id:str , file : UploadFile ,
     return JSONResponse(
                 content={
                     "signal": ResponseSignal.FILE_UPLOADED_SUCCESS.value,
-                    "Unique_id" : unique_key
+                    "Unique_id" : unique_key,
+                    "project_id" : str(project._id)
                 }
             )
 
