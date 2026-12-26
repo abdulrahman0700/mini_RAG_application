@@ -6,15 +6,15 @@ from helper.config import get_sittings
 
 app = FastAPI()
 
-@app.on_event("Stratup")
-async def start_db_clint():
+@app.on_event("startup")
+async def start_db_client():
     sittings = get_sittings()
 
     app.mango_conn = AsyncIOMotorClient(sittings.MANGO_URL)
-    app.db_clint = app.mango_conn[sittings.MANGO_DATABASE]
+    app.db_client = app.mango_conn[sittings.MANGO_DATABASE]
 
-@app.on_event("Shutdown")
-async def shutdown_db_clint():
+@app.on_event("shutdown")
+async def shutdown_db_client():
     app.mango_conn.close()
 
 app.include_router(base_router)
